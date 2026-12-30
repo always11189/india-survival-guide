@@ -120,9 +120,11 @@ nav button[data-game="pig-launch"] img {
   top: -10%;
   transform: rotate(12deg);
 }
-nav .art { position: absolute; inset: 0; z-index: -1; }
-nav .art img { inset: 0; height: 100%; object-fit: cover; }
-nav .caption small, nav .play { display: none; }
+nav button[data-game="capsule-run"] img {
+  width: 24%;
+  top: 1%;
+  left: 3.5%;
+}
 nav button::after {
   content: "";
   position: absolute;
@@ -266,7 +268,10 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
           <img src="assets/pig-launch.webp?v=2a465057b5b2" width="242" height="268" alt="">
           <strong>自由飞翔</strong>
         </button>
-        
+        <button type="button" data-game="capsule-run" data-bundle="胶囊突围.html">
+          <img src="assets/capsule-run.webp?v=7cb388a2882f" width="240" height="240" alt="">
+          <strong>胶囊突围</strong>
+        </button>
       </nav>
       <audio id="theme" hidden preload="none" loop playsinline webkit-playsinline></audio>
     </div>
@@ -294,7 +299,7 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
   const cards = Array.from(menu.querySelectorAll('[data-game]'));
   const bundles = JSON.parse(document.getElementById('bundles').textContent);
   // Filled by mobile.cjs for on-demand loading of the hosted games.
-  const sources = {"ant-rush":"games/ant-rush.html?v=96edc3749b1a","pig-launch":"games/pig-launch.html?v=d4db76482551"};
+  const sources = {"ant-rush":"games/ant-rush.html?v=96edc3749b1a","pig-launch":"games/pig-launch.html?v=d4db76482551","capsule-run":"games/capsule-run.html?v=ae98064576e9"};
   let current;
   const theme = document.getElementById('theme');
   const track = 'https://music.163.com/song/media/outer/url?id=441722.mp3';
