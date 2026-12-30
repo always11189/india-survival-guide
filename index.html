@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#b3120d">
+  <title>印度生存指南</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c71810'/%3E%3Cpath fill='%23ffdc40' d='m16 3 3.5 9 9.5.4-7.4 6.1 2.4 9.3-8-5.2-8 5.2 2.4-9.3L3 12.4l9.5-.4Z'/%3E%3C/svg%3E">
+  <style>
+:root {
+  --ink: #47131a;
+  --cream: #fff4ce;
+  --gold: #ffda47;
+  background: #8b0b0b;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1 { margin: 0; }
+img { display: block; width: 100%; height: auto; pointer-events: none; }
+button {
+  appearance: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible { outline: 4px solid #fff; outline-offset: 6px; }
+
+#menu {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(10px, env(safe-area-inset-top)) env(safe-area-inset-right)
+    max(7vh, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  background: #b3120d url("assets/city.webp?v=202c818d2588") center bottom / 100% 100% no-repeat;
+  overflow: hidden;
+}
+.collection {
+  width: min(66vw, 94vh, 890px);
+  width: min(66vw, 94svh, 890px);
+  container-type: inline-size;
+}
+h1 {
+  width: 100%;
+  filter: drop-shadow(0 .48cqw 0 #8c0b0b) drop-shadow(0 .9cqw 1cqw #60060642);
+}
+.subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65em;
+  margin: -3.5% 0 6%;
+  font-size: clamp(13px, 2.7cqw, 24px);
+  letter-spacing: .35em;
+  text-indent: .35em;
+  color: #ffe391;
+  text-shadow: 0 2px #8b0d09;
+  font-weight: 800;
+}
+.subtitle i { display: flex; gap: .55em; align-items: center; }
+.subtitle i:last-child { transform: scaleX(-1); }
+.subtitle i::before, .subtitle i::after { content: ""; display: block; }
+.subtitle i::before {
+  width: min(3.4em, 9cqw);
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--gold));
+}
+.subtitle i::after {
+  width: .9em;
+  height: .9em;
+  background: var(--gold);
+  clip-path: polygon(50% 0,62% 35%,100% 37%,70% 60%,80% 98%,50% 76%,20% 98%,30% 60%,0 37%,38% 35%);
+}
+
+nav {
+  display: grid;
+  margin-inline: auto;
+  width: 65%;
+  gap: 3cqw;
+}
+nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4.8;
+  border: max(1.5px, .25cqw) solid #ffd66d;
+  border-radius: 10cqw;
+  background: linear-gradient(170deg, #ffbb634d, #c02b1533 48%, #7708094d), #80060a66;
+  box-shadow: inset 0 0 0 .48cqw #ffbd6745, inset 0 .7cqw 1.4cqw #ffdd9926,
+    0 .63cqw 0 #770600b8, 0 1.4cqw 2.4cqw #6d0c064a;
+  backdrop-filter: blur(9px);
+  color: var(--cream);
+  transition: transform .16s ease-out, background-color .16s ease-out;
+}
+nav button img {
+  position: absolute;
+  z-index: -1;
+  width: 30%;
+  left: 0;
+  opacity: .69;
+  filter: sepia(.5) saturate(.85) blur(.6px);
+  mask-image: linear-gradient(90deg, #0006, #000 60%, transparent);
+  transition: opacity .18s ease-out, transform .18s ease-out;
+}
+nav button[data-game="pig-launch"] img {
+  width: 24%;
+  left: 4.5%;
+  top: -10%;
+  transform: rotate(12deg);
+}
+nav .art { position: absolute; inset: 0; z-index: -1; }
+nav .art img { inset: 0; height: 100%; object-fit: cover; }
+nav .caption small, nav .play { display: none; }
+nav button::after {
+  content: "";
+  position: absolute;
+  right: 9%;
+  width: 2.2cqw;
+  height: 2.2cqw;
+  transform: rotate(45deg);
+  border: solid var(--gold);
+  border-width: .46cqw .46cqw 0 0;
+  border-radius: .16cqw;
+}
+strong {
+  font-size: 5.25cqw;
+  letter-spacing: .15em;
+  text-indent: .15em;
+  font-weight: 850;
+  line-height: 1.1;
+  text-shadow: 0 .07em .08em #730b08;
+}
+#music {
+  display: flex;
+  align-items: center;
+  gap: .56em;
+  min-height: 44px;
+  padding: .4em .85em;
+  margin: 4.6cqw auto 0;
+  border-radius: 2em;
+  background: none;
+  border: 0;
+  color: #ffe497;
+  font-weight: 650;
+  letter-spacing: .08em;
+  font-size: clamp(14px, 2.23cqw, 22px);
+  text-shadow: 0 2px 3px #7700008c;
+}
+#music svg { width: 1.38em; height: 1.38em; }
+#music[aria-pressed="false"] .pause, #music[aria-pressed="true"] .start { display: none; }
+@media (hover: hover) {
+  nav button:hover { background-color: #c73917ad; transform: translateY(-3px); }
+  nav button:hover img { opacity: 1; transform: translateX(4%); }
+  #music:hover { color: #fffae1; background: #9f0c0f70; }
+}
+nav button:active { transform: translateY(2px) scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  nav button, nav button img { transition: none; }
+}
+@media (orientation: portrait) {
+  #menu {
+    padding-block: max(4svh, env(safe-area-inset-top)) max(7svh, env(safe-area-inset-bottom));
+    background-image: url("assets/portrait.webp?v=ce79ad8009d1");
+  }
+  .collection { width: min(88vw, 65svh, 680px); }
+  .subtitle { font-size: max(13px, 3.8cqw); margin: -2% 0 13%; }
+  nav { width: 89%; gap: 6cqw; }
+  nav button { aspect-ratio: 4.22; border-radius: 14cqw; }
+  nav button::after { width: 3cqw; height: 3cqw; border-width: .7cqw .7cqw 0 0; }
+  strong { font-size: 7cqw; }
+  #music { font-size: max(14px, 3.8cqw); margin-top: 9cqw; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .collection { width: min(72vw, 103svh); }
+  #menu { padding-block: 0 4svh; }
+  .subtitle { margin-block: -3% 4.5%; }
+  nav { width: 68%; }
+  #music { margin-top: 2cqw; font-size: 13px; min-height: 36px; }
+}
+.collection:has(nav button:nth-child(3)) { width: min(66vw, 82svh, 850px); }
+@media (orientation: portrait) {
+  .collection:has(nav button:nth-child(3)) { width: min(88vw, 57svh, 670px); }
+}
+
+/* Match the rotated stages in the two landscape games on portrait phones. */
+#player {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  container-type: size;
+  background: #101127;
+}
+body:has(#player:not([hidden])) { background: #101127; position: fixed; inset: 0; }
+iframe { display: block; width: 100%; height: 100%; border: 0; }
+.overlay {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100cqmax, 236cqmin);
+  height: min(100cqmin, 75cqmax);
+  container-type: inline-size;
+}
+[data-active="pig-launch"] .overlay {
+  width: min(100cqmax, 202.53cqmin);
+  height: min(100cqmin, 65cqmax);
+}
+@container (orientation: portrait) {
+  .overlay { transform: translate(-50%, -50%) rotate(90deg); }
+}
+#home {
+  position: absolute;
+  pointer-events: auto;
+  top: 3.75cqw;
+  left: 79%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3em;
+  width: 11cqw;
+  height: clamp(32px, 4.6cqw, 56px);
+  border: max(2px, .2cqw) solid #151934;
+  border-radius: 1.25cqw;
+  background: linear-gradient(#fff28a, #ffbd27);
+  box-shadow: inset 0 2px #fffebe, 0 3px #12132a;
+  color: #171d3a;
+  font-size: clamp(14px, 1.85cqw, 24px);
+  font-weight: 900;
+}
+#home svg { width: 1.1em; height: 1.1em; }
+[data-active="pig-launch"] #home {
+  top: 4.2cqw;
+  left: 75%;
+  border-radius: 4cqw;
+  background: linear-gradient(#fffef1, #ffebae);
+}
+#home:active { filter: brightness(.88); }
+@container (max-width: 650px) {
+  #home { width: 34px; border-radius: 50%; top: max(18px, 3.75cqw); }
+  #home span { display: none; }
+  [data-active="pig-launch"] #home { top: max(18px, 4.2cqw); }
+}
+[data-active="capsule-run"] .overlay {
+  inset: 0;
+  width: auto;
+  height: auto;
+  transform: none;
+}
+[data-active="capsule-run"] #home {
+  top: clamp(8px, 2vmin, 20px);
+  left: clamp(8px, 2vmin, 20px);
+  width: clamp(36px, 6vmin, 54px);
+  height: clamp(36px, 6vmin, 54px);
+  transform: none;
+  border-radius: 50%;
+  background: linear-gradient(#fffef1, #ffebae);
+  font-size: clamp(16px, 3vmin, 26px);
+}
+[data-active="capsule-run"] #home span { display: none; }
+</style>
+</head>
+<body>
+  <main id="menu">
+    <div class="collection">
+      <h1><img src="assets/title.webp?v=403cbb30c17c" width="2172" height="724" alt="印度生存指南"></h1>
+      <div class="subtitle"><i></i>小游戏合集<i></i></div>
+      <nav aria-label="选择小游戏">
+        <button type="button" data-game="ant-rush" data-bundle="蚁城狂飙.html">
+          <img src="assets/ant-rush.webp?v=9a9b1cb6b08d" width="164" height="82" alt="">
+          <strong>蚁城狂飙</strong>
+        </button>
+        <button type="button" data-game="pig-launch" data-bundle="自由飞翔.html">
+          <img src="assets/pig-launch.webp?v=2a465057b5b2" width="242" height="268" alt="">
+          <strong>自由飞翔</strong>
+        </button>
+        
+      </nav>
+      <button id="music" type="button" aria-label="播放《太阳照常升起》" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path class="start" d="M9 6.9 17.2 12 9 17.1Z"/>
+          <path class="pause" d="M8.5 7.5H11v9H8.5ZM13 7.5h2.5v9H13Z"/>
+        </svg>
+        <span>太阳照常升起</span>
+      </button>
+      <audio id="theme" preload="none" loop playsinline webkit-playsinline></audio>
+    </div>
+  </main>
+  <section id="player" aria-label="游戏画面" hidden>
+    <div class="overlay">
+      <button id="home" type="button" title="返回大厅" aria-label="返回大厅">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M1.8 10.1 11 2.3a1.6 1.6 0 0 1 2 0l9.2 7.8a1.45 1.45 0 0 1-1.9 2.2l-.8-.7v8a1.9 1.9 0 0 1-1.9 1.9h-3.4v-6.1H9.8v6.1H6.4a1.9 1.9 0 0 1-1.9-1.9v-8l-.8.7a1.45 1.45 0 0 1-1.9-2.2Z"/>
+        </svg>
+        <span>大厅</span>
+      </button>
+    </div>
+  </section>
+  <noscript>请用支持 JavaScript 的浏览器打开游戏。</noscript>
+  <script type="application/json" id="bundles">{}</script>
+  <script>
+'use strict';
+
+(() => {
+  const menu = document.getElementById('menu');
+  const player = document.getElementById('player');
+  const home = document.getElementById('home');
+  const title = document.title;
+  const cards = Array.from(menu.querySelectorAll('[data-game]'));
+  const bundles = JSON.parse(document.getElementById('bundles').textContent);
+  // Filled by mobile.cjs for on-demand loading of the hosted games.
+  const sources = {"ant-rush":"games/ant-rush.html?v=96edc3749b1a","pig-launch":"games/pig-launch.html?v=d4db76482551"};
+  let current;
+  const music = document.getElementById('music');
+  const theme = document.getElementById('theme');
+  const track = 'https://music.163.com/song/media/outer/url?id=441722.mp3';
+  let enabled = true;
+  try { enabled = localStorage.getItem('india-survival.music') !== 'off'; } catch { /* Private tab */ }
+
+  function showMusic(state) {
+    const active = state === 'playing';
+    music.setAttribute('aria-pressed', String(active));
+    const action = { playing: '暂停', paused: '播放', loading: '取消加载', error: '重试播放' }[state];
+    music.setAttribute('aria-label', action + '《太阳照常升起》');
+    music.querySelector('span').textContent = state === 'error' ? '音乐未载入，点此重试'
+      : state === 'loading' ? '正在载入音乐…' : '太阳照常升起';
+  }
+
+  async function playTheme() {
+    if (current || document.hidden || !enabled || !theme.paused) return;
+    if (!theme.src || theme.error) theme.src = track;
+    showMusic('loading');
+    try {
+      await theme.play();
+    } catch (error) {
+      // Mobile browsers may require a direct gesture before the first play.
+      showMusic(error.name === 'NotAllowedError' || error.name === 'AbortError' ? 'paused' : 'error');
+    }
+  }
+  theme.volume = .55;
+  theme.addEventListener('playing', () => showMusic('playing'));
+  theme.addEventListener('pause', () => showMusic('paused'));
+  theme.addEventListener('error', () => showMusic('error'));
+  music.addEventListener('click', () => {
+    enabled = theme.paused || !!theme.error;
+    try { localStorage.setItem('india-survival.music', enabled ? 'on' : 'off'); } catch { /* Private tab */ }
+    if (enabled) playTheme();
+    else theme.pause();
+  });
+  window.addEventListener('pagehide', () => theme.pause());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) theme.pause();
+    else if (theme.src) playTheme();
+  });
+
+  function render() {
+    const card = cards.find(button => button.dataset.game === location.hash.slice(1));
+    if (card === current) return;
+    const previous = current;
+    current = card;
+    // Removing the document also releases its audio, input and animation loop.
+    player.querySelector('iframe')?.remove();
+    player.hidden = !card;
+    menu.hidden = !!card;
+    if (!card) {
+      document.title = title;
+      previous?.focus({ preventScroll: true });
+      if (theme.src || location.protocol !== 'file:') playTheme();
+      return;
+    }
+
+    theme.pause();
+    const id = card.dataset.game;
+    const frame = document.createElement('iframe');
+    player.dataset.active = id;
+    frame.title = card.querySelector('strong').textContent;
+    document.title = frame.title + ' · ' + title;
+    // Set the initial document *before* insertion to avoid an extra Back step.
+    // Only trusted local builds are embedded. srcdoc shares the menu's storage.
+    if (bundles[id]) frame.srcdoc = bundles[id];
+    else frame.src = sources[id] || '../' + id + '/index.html';
+    frame.addEventListener('load', () => frame.contentWindow?.focus(), { once: true });
+    player.prepend(frame);
+    frame.focus();
+  }
+
+  for (const card of cards) {
+    card.addEventListener('click', () => {
+      history.pushState({ fromMenu: true }, '', '#' + card.dataset.game);
+      render();
+    });
+  }
+  home.addEventListener('click', () => {
+    if (history.state?.fromMenu) {
+      history.back();
+    } else {
+      // A bookmark can open directly in a game, with no menu in its history.
+      history.replaceState(null, '', location.href.split('#')[0]);
+      render();
+    }
+  });
+  window.addEventListener('popstate', render);
+  window.addEventListener('hashchange', render);
+  document.addEventListener('WeixinJSBridgeReady', playTheme);
+  render();
+  if (location.protocol !== 'file:') playTheme();
+})();
+</script>
+</body>
+</html>
