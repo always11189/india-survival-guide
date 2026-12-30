@@ -1841,7 +1841,7 @@ globalThis.CapsuleCinema = (() => {
     ctx.scale(forearm, forearm);
     ctx.translate(-628, -507);
     ctx.save();
-    ctx.clip(new Path2D('M629 501 Q663 444 702 460 L818 642 Q718 776 633 690 Q600 581 629 501Z'));
+    ctx.clip(new Path2D('M629 501 Q655 452 690 459 L717 550 726 599 765 665 722 714 Q670 739 633 690 Q600 581 629 501Z'));
     ctx.drawImage(swab, 560, 0);
     ctx.restore();
     // Rotate the hand and handle as one, keeping the grip aligned with
@@ -1850,7 +1850,7 @@ globalThis.CapsuleCinema = (() => {
     ctx.rotate(.78 * down - .23 * thrust + .019 * Math.sin(t * 3));
     ctx.translate(-726, -595);
     ctx.save();
-    ctx.clip(new Path2D('M687 600 Q684 547 716 539 L701 419 747 346 849 346 917 460 899 627 807 706 792 789 728 790 728 684 Q687 642 687 600Z'));
+    ctx.clip(new Path2D('M702 590 Q701 552 714 536 L701 419 776 406 778 359 823 359 820 412 917 460 899 627 808 669 773 775 727 775 744 659 Q709 640 702 590Z'));
     ctx.drawImage(swab, 560, 0);
     ctx.restore();
     const depth = 1.07 + .09 * down - .73 * thrust;
@@ -1895,6 +1895,12 @@ globalThis.CapsuleCinema = (() => {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(-side * (.06 * (1 - lean) + .025 * near));
+      if (i === 1) {
+        // Keep the wolf's inner glove clear of the rooster's fist as they lean in.
+        ctx.translate(-370 + 75 * lean, 144 + 22 * lean);
+        ctx.rotate(-.143 * lean);
+        ctx.translate(370, -144);
+      }
       if (pair.naturalWidth) {
         const split = Math.round(pair.naturalWidth * .45);
         const w = i ? pair.naturalWidth - split : split;
