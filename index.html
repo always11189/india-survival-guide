@@ -142,28 +142,9 @@ strong {
   line-height: 1.1;
   text-shadow: 0 .07em .08em #730b08;
 }
-#music {
-  display: flex;
-  align-items: center;
-  gap: .56em;
-  min-height: 44px;
-  padding: .4em .85em;
-  margin: 4.6cqw auto 0;
-  border-radius: 2em;
-  background: none;
-  border: 0;
-  color: #ffe497;
-  font-weight: 650;
-  letter-spacing: .08em;
-  font-size: clamp(14px, 2.23cqw, 22px);
-  text-shadow: 0 2px 3px #7700008c;
-}
-#music svg { width: 1.38em; height: 1.38em; }
-#music[aria-pressed="false"] .pause, #music[aria-pressed="true"] .start { display: none; }
 @media (hover: hover) {
   nav button:hover { background-color: #c73917ad; transform: translateY(-3px); }
   nav button:hover img { opacity: 1; transform: translateX(4%); }
-  #music:hover { color: #fffae1; background: #9f0c0f70; }
 }
 nav button:active { transform: translateY(2px) scale(.98); }
 @media (prefers-reduced-motion: reduce) {
@@ -180,14 +161,12 @@ nav button:active { transform: translateY(2px) scale(.98); }
   nav button { aspect-ratio: 4.22; border-radius: 14cqw; }
   nav button::after { width: 3cqw; height: 3cqw; border-width: .7cqw .7cqw 0 0; }
   strong { font-size: 7cqw; }
-  #music { font-size: max(14px, 3.8cqw); margin-top: 9cqw; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   .collection { width: min(72vw, 103svh); }
   #menu { padding-block: 0 4svh; }
   .subtitle { margin-block: -3% 4.5%; }
   nav { width: 68%; }
-  #music { margin-top: 2cqw; font-size: 13px; min-height: 36px; }
 }
 .collection:has(nav button:nth-child(3)) { width: min(66vw, 82svh, 850px); }
 @media (orientation: portrait) {
@@ -289,15 +268,7 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
         </button>
         
       </nav>
-      <button id="music" type="button" aria-label="播放《太阳照常升起》" aria-pressed="false">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-          <circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
-          <path class="start" d="M9 6.9 17.2 12 9 17.1Z"/>
-          <path class="pause" d="M8.5 7.5H11v9H8.5ZM13 7.5h2.5v9H13Z"/>
-        </svg>
-        <span>太阳照常升起</span>
-      </button>
-      <audio id="theme" preload="none" loop playsinline webkit-playsinline></audio>
+      <audio id="theme" hidden preload="none" loop playsinline webkit-playsinline></audio>
     </div>
   </main>
   <section id="player" aria-label="游戏画面" hidden>
@@ -325,50 +296,40 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
   // Filled by mobile.cjs for on-demand loading of the hosted games.
   const sources = {"ant-rush":"games/ant-rush.html?v=96edc3749b1a","pig-launch":"games/pig-launch.html?v=d4db76482551"};
   let current;
-  const music = document.getElementById('music');
   const theme = document.getElementById('theme');
   const track = 'https://music.163.com/song/media/outer/url?id=441722.mp3';
-  let enabled = true;
-  try { enabled = localStorage.getItem('india-survival.music') !== 'off'; } catch { /* Private tab */ }
-
-  function showMusic(state) {
-    const active = state === 'playing';
-    music.setAttribute('aria-pressed', String(active));
-    const action = { playing: '暂停', paused: '播放', loading: '取消加载', error: '重试播放' }[state];
-    music.setAttribute('aria-label', action + '《太阳照常升起》');
-    music.querySelector('span').textContent = state === 'error' ? '音乐未载入，点此重试'
-      : state === 'loading' ? '正在载入音乐…' : '太阳照常升起';
-  }
+  theme.volume = .55;
 
   async function playTheme() {
-    if (current || document.hidden || !enabled || !theme.paused) return;
+    if (current || document.hidden || navigator.onLine === false || (!theme.paused && !theme.error)) return;
     if (!theme.src || theme.error) theme.src = track;
-    showMusic('loading');
     try {
       await theme.play();
-    } catch (error) {
-      // Mobile browsers may require a direct gesture before the first play.
-      showMusic(error.name === 'NotAllowedError' || error.name === 'AbortError' ? 'paused' : 'error');
+    } catch {
+      // Autoplay can require a gesture. A failed stream never blocks a game.
     }
   }
-  theme.volume = .55;
-  theme.addEventListener('playing', () => showMusic('playing'));
-  theme.addEventListener('pause', () => showMusic('paused'));
-  theme.addEventListener('error', () => showMusic('error'));
-  music.addEventListener('click', () => {
-    enabled = theme.paused || !!theme.error;
-    try { localStorage.setItem('india-survival.music', enabled ? 'on' : 'off'); } catch { /* Private tab */ }
-    if (enabled) playTheme();
-    else theme.pause();
-  });
+  // Retry in the gesture itself, without capturing the tap that launches a game.
+  for (const event of ['touchend', 'click', 'keydown']) {
+    document.addEventListener(event, e => {
+      if (!e.repeat && !e.target.closest?.('[data-game]')) playTheme();
+    }, { passive: true });
+  }
+  document.addEventListener('WeixinJSBridgeReady', playTheme);
+  window.addEventListener('online', playTheme);
+  window.addEventListener('pageshow', e => { if (e.persisted) playTheme(); });
   window.addEventListener('pagehide', () => theme.pause());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) theme.pause();
-    else if (theme.src) playTheme();
+    else playTheme();
   });
 
   function render() {
     const card = cards.find(button => button.dataset.game === location.hash.slice(1));
+    show(card);
+  }
+
+  function show(card = null) {
     if (card === current) return;
     const previous = current;
     current = card;
@@ -379,7 +340,7 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
     if (!card) {
       document.title = title;
       previous?.focus({ preventScroll: true });
-      if (theme.src || location.protocol !== 'file:') playTheme();
+      playTheme();
       return;
     }
 
@@ -405,19 +366,18 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
     });
   }
   home.addEventListener('click', () => {
+    // Resume during the tap, before history.back() delivers an async popstate.
+    show(null);
     if (history.state?.fromMenu) {
       history.back();
     } else {
       // A bookmark can open directly in a game, with no menu in its history.
       history.replaceState(null, '', location.href.split('#')[0]);
-      render();
     }
   });
   window.addEventListener('popstate', render);
   window.addEventListener('hashchange', render);
-  document.addEventListener('WeixinJSBridgeReady', playTheme);
   render();
-  if (location.protocol !== 'file:') playTheme();
 })();
 </script>
 </body>
