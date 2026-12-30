@@ -1739,6 +1739,9 @@ globalThis.CapsuleCinema = (() => {
   const room = get('clinic'), pair = get('workers'), swab = get('swab');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const PI = Math.PI;
+  // Seconds from the first frame. The camera, grip and sound all use these cues.
+  const contact = 3.34, release = 5.36;
+  const duration = kind => kind === 'won' ? 7 : 6.5;
   const clamp = n => Math.min(1, Math.max(0, n));
   function ease(a, b, t) {
     const p = clamp((t - a) / (b - a));
@@ -1850,50 +1853,122 @@ globalThis.CapsuleCinema = (() => {
     wash('#010405', 1 - ease(0, .2, open));
   }
 
-  // The sleeve, fist and swab share the rooster's local axes. The elbow
-  // lifts first. The wrist then turns the swab toward the camera.
-  function samplingArm(t, reach, windup, approach, withdraw) {
-    const thrust = approach - withdraw;
-    const down = 1 - reach + ease(6.4, 7.32, t);
-    const angle = .41 * down - .065 * (windup - approach) + .22 * thrust;
-    const forearm = 1 + .35 * thrust;
+  // Perspective taper from the knuckles toward the lower edge of the POV.
+  // The near end stays with the viewer when the rest of the room shakes.
+  function handle(x, y, tipX, tipY, r) {
+    const len = Math.hypot(tipX - x, tipY - y);
+    if (len < 1) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(x - tipX, tipY - y));
+    const end = r * 2.28;
+    ctx.beginPath();
+    ctx.moveTo(-r, 0);
+    ctx.lineTo(-end, len);
+    ctx.lineTo(end, len);
+    ctx.lineTo(r, 0);
+    ctx.closePath();
+    ctx.clip();
+    const wood = ctx.createLinearGradient(-r, 0, r, 0);
+    ['#38251a','#996f47','#d4b689','#b99365','#775134','#36281b'].forEach((color, i) =>
+      wood.addColorStop(i / 5, color));
+    ctx.fillStyle = wood;
+    ctx.fillRect(-end, 0, 2 * end, len);
+    ctx.globalAlpha = .74;
+    for (let top = 0, i = 0; top < len; i++) {
+      const width = r + (end - r) * top / len;
+      const height = width * 2.8;
+      ctx.save();
+      ctx.translate(0, top + (i % 2 ? height : 0));
+      if (i % 2) ctx.scale(1, -1);
+      ctx.drawImage(swab, 219, 377, 32, 45, -width * 1.22, 0, width * 2.44, height + 1);
+      ctx.restore();
+      top += height;
+    }
+    const shade = ctx.createLinearGradient(0, 0, 0, len);
+    shade.addColorStop(0, '#0a0d12e0');
+    shade.addColorStop(.24, '#18110a25');
+    shade.addColorStop(.48, '#0c0a09ad');
+    shade.addColorStop(1, '#070504d0');
+    ctx.fillStyle = shade;
+    ctx.fillRect(-end, 0, end * 2, len);
+    ctx.restore();
+  }
+
+  let softTip;
+  function samplingArm(t, reach, aim, thrust, dip) {
+    const down = 1 - reach;
+    const angle = .41 * down - .092 * aim - .12 * thrust;
+    const forearm = 1 + .25 * thrust;
     ctx.save();
     ctx.translate(628, 507);
     ctx.rotate(angle);
     ctx.scale(forearm, forearm);
     ctx.translate(-628, -507);
     ctx.save();
-    ctx.clip(new Path2D('M629 501 Q655 452 690 459 L717 550 726 599 765 665 722 714 Q670 739 633 690 Q600 581 629 501Z'));
+    ctx.clip(new Path2D('M629 501 Q655 452 690 459 L717 550 726 599 735 665 722 714 Q670 739 633 690 Q600 581 629 501Z'));
     ctx.drawImage(swab, 560, 0);
     ctx.restore();
-    // Rotate the hand and handle as one, keeping the grip aligned with
-    // the cuff. Only the projection of the tip changes during the lunge.
+    // Keep the wrist attached to the cuff even when the tip leaves the frame.
     ctx.translate(726, 595);
-    ctx.rotate(.78 * down - .23 * thrust + .019 * Math.sin(t * 3));
+    ctx.rotate(.78 * down + .24 * aim - .2 * thrust + .019 * Math.sin(t * 3));
     ctx.translate(-726, -595);
+    const pastGrip = dip > .46;
+    const pose = ctx.getTransform();
+    const unit = Math.hypot(pose.a, pose.b);
+    if (pastGrip) {
+      const pivot = pose.transformPoint({ x: 765, y: 576 });
+      ctx.save();
+      ctx.resetTransform();
+      handle(pivot.x, pivot.y, 640, 1010, 21 * unit);
+      ctx.restore();
+    }
     ctx.save();
-    ctx.clip(new Path2D('M702 590 Q701 552 714 536 L701 419 776 406 778 359 823 359 820 412 917 460 899 627 808 669 773 775 727 775 744 659 Q709 640 702 590Z'));
+    const crown = pastGrip ? 'L701 419 773 427 776 437 818 425' : 'L701 419 776 406 778 359 823 359 820 412';
+    const heel = pastGrip ? '808 669 786 654 787 624 750 602 743 655' : '808 669 773 775 727 775 744 659';
+    ctx.clip(new Path2D('M702 590 Q701 552 714 536 ' + crown + ' 917 460 899 627 ' + heel + ' Q709 640 702 590Z'));
     ctx.drawImage(swab, 560, 0);
     ctx.restore();
-    const depth = 1.07 + .09 * down - .73 * thrust;
-    ctx.translate(817 - 38 * thrust, 172 + 442 * thrust);
-    ctx.rotate(-.12 * thrust);
-    ctx.scale(1 / depth, 1 / depth);
-    ctx.drawImage(swab, 106, 0, 304, 386, -151, -172, 304, 386);
+    const raised = pose.transformPoint({ x: 817 - 28 * aim, y: 172 + 153 * aim });
+    const depth = 1.07 + .09 * down - .22 * aim - .46 * thrust;
+    const zoom = unit / depth;
+    if (dip > .995) {
+      ctx.restore();
+      return;
+    }
+    const projection = dip * dip;
+    const x = raised.x + (640 - raised.x) * (thrust * .52 + dip * .48);
+    const y = raised.y + 155 * thrust + (1220 - raised.y - 155 * thrust) * projection;
+    ctx.resetTransform();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(pose.b, pose.a) - .12 * thrust);
+    ctx.scale(zoom, zoom * (1 - .16 * aim - .1 * thrust));
+    if (!softTip) {
+      softTip = document.createElement('canvas');
+      softTip.width = 38;
+      softTip.height = 48;
+      softTip.getContext('2d').drawImage(swab, 106, 0, 304, 386, 0, 0, 38, 48);
+    }
+    if (thrust < .78) ctx.drawImage(swab, 106, 0, 304, 386, -151, -172, 304, 386);
+    if (thrust > .18) {
+      ctx.globalAlpha = ease(.18, .78, thrust);
+      ctx.drawImage(softTip, -151, -172, 304, 386);
+    }
     ctx.restore();
   }
 
   function caught(t) {
-    const hold = ease(.7, 1.83, t);
-    const reach = ease(2.03, 3.05, t);
-    const windup = ease(3.28, 3.75, t);
-    const approach = ease(3.78, 4.01, t);
-    const withdraw = ease(5.72, 6.74, t);
-    const impact = reduce.matches ? 0 : ease(3.96, 4.04, t) - ease(4.04, 4.44, t);
-    const shake = reduce.matches ? 0 : (ease(1.31, 1.67, t) - ease(1.7, 2.45, t)) * .58 +
-      (ease(3.28, 4.22, t) - ease(5.36, 6.98, t));
+    const hold = ease(.56, 1.46, t);
+    const reach = ease(1.67, 2.38, t) - ease(release + .38, 6.31, t);
+    const aim = ease(2.7, 3.09, t) - ease(release + .13, release + .46, t);
+    const thrust = ease(contact - .18, contact, t) - ease(release - .1, release + .23, t);
+    const dip = ease(contact - .12, contact + .02, t) - ease(release - .07, release + .14, t);
+    const impact = reduce.matches ? 0 : ease(contact - .045, contact + .029, t) -
+      ease(contact + .029, contact + .21, t);
+    const shake = reduce.matches ? 0 : (ease(1.05, 1.32, t) - ease(1.34, 1.75, t)) * .58 +
+      (ease(contact, contact + .13, t) - ease(contact + .25, release + .22, t));
     const yaw = Math.sin(t * 2.75) * 10 + shake * (Math.sin(31 * t) * 12 + Math.sin(9 * t) * 35);
-    const pitch = 18 * (1 - hold) + shake * Math.sin(t * 24.2) * 15 + 45 * impact;
+    const pitch = 18 * (1 - hold) + shake * Math.sin(t * 24.2) * 15 + 54 * impact;
     const roll = .016 * Math.sin(3.7 * t) - .085 * (1 - hold) +
       .047 * Math.sin(t * 14) * shake - .067 * impact;
     const power = .26 + .74 * ease(.62, .92, t) - .35 * (ease(1, 1.07, t) - ease(1.1, 1.24, t));
@@ -1907,11 +1982,11 @@ globalThis.CapsuleCinema = (() => {
     elbowRest(235 + yaw * .46, -1, flinch);
     elbowRest(1045 + yaw * .46, 1, -flinch);
     for (let i = 1; i >= 0; i--) {
-      const lean = ease(.15 + i * .2, 1.96 + i * .16, t);
-      const near = i ? 0 : reach - withdraw;
+      const lean = ease(.09 + i * .14, 1.49 + i * .16, t);
+      const near = i ? 0 : reach;
       const side = i ? 1 : -1;
-      const size = 667 + 149 * lean + 62 * near + approach * 27;
-      const x = 640 + side * (1120 - 413 * lean) + yaw * .18 - near * 52;
+      const size = 667 + 149 * lean + 62 * near + thrust * 27;
+      const x = 640 + side * (1120 - 413 * lean) + yaw * .18 - near * (52 + 66 * thrust);
       const y = 125 - 155 * lean + (i ? 30 : -20 * near) + Math.sin(t * 3 + i) * 4 +
         (i ? -flinch : flinch) * .42;
       ctx.save();
@@ -1930,7 +2005,7 @@ globalThis.CapsuleCinema = (() => {
         ctx.drawImage(pair, i ? split : 0, 0, w, pair.naturalHeight, i ? -dst : 0, 0, dst, size);
         if (i === 0 && swab.naturalWidth) {
           ctx.scale(size / 887, size / 887);
-          samplingArm(t, reach, windup, approach, withdraw);
+          samplingArm(t, reach, aim, thrust, dip);
         }
       }
       ctx.restore();
@@ -1946,9 +2021,10 @@ globalThis.CapsuleCinema = (() => {
     ctx.fillRect(0, 0, 1280, 720);
     // Blink and close down the field of view in the struggle.
     const close = (a, b, d) => ease(a, b, t) - ease(b, d, t);
-    blink(ease(.02, .81, t) - close(1.56, 1.71, 1.93) * .87 -
-      close(4.01, 4.14, 4.66) - close(5.12, 5.43, 5.91) * .71 - ease(6.62, 7.23, t));
-    wash('#000', ease(6.89, 7.36, t));
+    blink(ease(.02, .62, t) - close(1.23, 1.35, 1.54) * .87 -
+      close(contact - .02, contact + .065, contact + .29) -
+      close(4.19, 4.32, 4.61) * .65 - ease(5.86, 6.36, t));
+    wash('#000', ease(6.12, 6.45, t));
   }
 
   function draw(kind, t) {
@@ -1966,9 +2042,67 @@ globalThis.CapsuleCinema = (() => {
   function prepare(audio) {
     if (!audio || recording) return;
     const url = get('fear').src;
-    if (!url.startsWith('data:')) return;
-    const bytes = Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0));
-    recording = audio.decodeAudioData(bytes.buffer).catch(() => null);
+    if (url.startsWith('data:')) {
+      const bytes = Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0));
+      recording = audio.decodeAudioData(bytes.buffer).catch(() => null);
+    } else if (!url.startsWith('file:')) {
+      recording = fetch(url).then(response => response.arrayBuffer())
+        .then(bytes => audio.decodeAudioData(bytes)).catch(() => null);
+    }
+  }
+
+  // Crossfade only the recorded breath. Keep the light and the heartbeat
+  // outside the filter so the perspective of the room doesn't change.
+  function breath(audio, voice, bus, now) {
+    const seal = now + contact;
+    const open = now + release;
+    const level = audio.createGain();
+    voice.connect(level);
+    level.gain.setValueAtTime(1, now);
+    level.gain.setValueAtTime(1, now + 1.17);
+    level.gain.linearRampToValueAtTime(1.75, now + 1.65);
+    level.gain.linearRampToValueAtTime(2.02, seal - .02);
+    level.gain.linearRampToValueAtTime(.06, seal + .012);
+    level.gain.setValueAtTime(.06, seal + .046);
+    level.gain.linearRampToValueAtTime(2.1, seal + .087);
+    level.gain.linearRampToValueAtTime(1.39, seal + .55);
+    level.gain.linearRampToValueAtTime(1.52, seal + .93);
+    level.gain.linearRampToValueAtTime(2.3, seal + 1.5);
+    level.gain.setValueAtTime(2.3, open);
+    level.gain.linearRampToValueAtTime(2.35, open + .065);
+    level.gain.linearRampToValueAtTime(1.4, open + .44);
+    level.gain.linearRampToValueAtTime(0, now + 6.43);
+
+    function mix(input, before, during) {
+      const out = audio.createGain();
+      out.gain.setValueAtTime(before, now);
+      out.gain.setValueAtTime(before, seal - .014);
+      out.gain.linearRampToValueAtTime(during, seal + .018);
+      out.gain.setValueAtTime(during, open - .02);
+      out.gain.linearRampToValueAtTime(before, open + .055);
+      input.connect(out).connect(bus);
+    }
+    mix(level, 1, .068);
+    const closed = audio.createBiquadFilter();
+    closed.type = 'lowpass';
+    closed.frequency.value = 595;
+    closed.Q.value = 1;
+    level.connect(closed);
+    mix(closed, 0, 1.02);
+    // Nasal resonances follow the three short breaths already in this take.
+    const contour = [[0, 310], [.09, 335], [.14, 349], [.2, 344], [.31, 320], [.47, 278],
+      [.61, 238], [.78, 270], [.89, 293], [.96, 305], [1.05, 299], [1.12, 286],
+      [1.33, 249], [1.49, 222], [1.62, 262], [1.69, 251], [1.75, 259], [1.97, 214]];
+    for (const [ratio, q, gain] of [[1, 148, 41], [2, 108, 16], [3, 50, 3.7]]) {
+      const resonance = audio.createBiquadFilter();
+      resonance.type = 'bandpass';
+      resonance.Q.value = q;
+      for (const [offset, hz] of contour) {
+        resonance.frequency.linearRampToValueAtTime(hz * ratio, seal + offset);
+      }
+      level.connect(resonance);
+      mix(resonance, 0, gain);
+    }
   }
 
   function finish() {
@@ -2012,34 +2146,37 @@ globalThis.CapsuleCinema = (() => {
       tone(5.85, 1568, 1568, 1.1, .065);
       return;
     }
-    tone(.15, 66, 43, 7.25, .24);
+    tone(.15, 66, 43, 6.2, .24);
     tone(.64, 214, 100, .36, .08, 'triangle');
-    tone(.89, 101, 99, 6.5, .025, 'sawtooth');
-    tone(1.54, 142, 40, .45, .19, 'triangle');
-    tone(3.81, 650, 150, .25, .036, 'triangle');
-    tone(3.98, 155, 36, .42, .4, 'triangle');
-    tone(4.015, 891, 315, .108, .073, 'sawtooth');
-    tone(4.074, 302, 110, .28, .11, 'triangle');
+    tone(.89, 101, 99, 5.5, .025, 'sawtooth');
+    tone(1.27, 142, 40, .35, .17, 'triangle');
+    tone(contact - .15, 440, 130, .16, .028, 'triangle');
+    tone(contact, 135, 32, .27, .28, 'triangle');
+    tone(contact + .04, 265, 93, .11, .05, 'triangle');
     for (let i = 0; i < 10; i++) {
-      const at = 1.9 + i * .51;
-      tone(at, 81, 45, .18, .22);
-      tone(at + .16, 74, 53, .15, .135);
+      const at = 1.58 + i * .47;
+      tone(at, 81, 45, .18, .18);
+      tone(at + .16, 74, 53, .15, .11);
     }
-    if (recording) {
-      const scene = active;
-      recording.then(buffer => {
-        if (!buffer || active !== scene) return;
-        const voice = audio.createBufferSource();
-        scene.voice = voice;
-        voice.buffer = buffer;
-        voice.connect(bus);
-        voice.start();
-      });
-    } else {
-      const clip = get('fear');
-      clip.currentTime = 0;
-      clip.play().catch(() => {});
-    }
+    prepare(audio);
+    const scene = active;
+    Promise.resolve(recording).then(buffer => {
+      if (active !== scene) return;
+      const elapsed = Math.max(0, audio.currentTime - now);
+      if (!buffer) {
+        const clip = get('fear');
+        scene.fallback = true;
+        clip.currentTime = elapsed;
+        clip.play().catch(() => {});
+        return;
+      }
+      if (elapsed >= buffer.duration) return;
+      const voice = audio.createBufferSource();
+      scene.voice = voice;
+      voice.buffer = buffer;
+      breath(audio, voice, bus, now);
+      voice.start(now + elapsed, elapsed);
+    });
   }
 
   function play(kind, audio, done) {
@@ -2047,13 +2184,13 @@ globalThis.CapsuleCinema = (() => {
     screen.hidden = false;
     get('scene').setAttribute('aria-label', kind === 'won' ? '小满敬礼后走出大门' : '小满被抓，诊疗灯亮起');
     get('skip').focus({ preventScroll: true });
-    const duration = kind === 'won' ? 7 : 7.5;
+    const end = duration(kind);
     active = { done, t: 0 };
     if (audio) score(kind, audio);
     function step(now) {
       if (!document.hidden) active.t += Math.max(0, (now - (active.last ?? now)) / 1000);
       active.last = now;
-      if (active.t >= duration) return finish();
+      if (active.t >= end) return finish();
       draw(kind, active.t);
       active.frame = requestAnimationFrame(step);
     }
@@ -2068,13 +2205,13 @@ globalThis.CapsuleCinema = (() => {
       get('fear').pause();
     } else {
       audio?.resume().catch(() => {});
-      if (audio && !recording && !get('fear').ended && get('fear').currentTime > 0) {
+      if (audio && active.fallback && !get('fear').ended && get('fear').currentTime > 0) {
         get('fear').play().catch(() => {});
       }
     }
   });
   get('skip').addEventListener('click', finish);
-  return { play, prepare, finish, get playing() { return Boolean(active); } };
+  return { play, prepare, finish, duration, get playing() { return Boolean(active); } };
 })();
 
 </script>
