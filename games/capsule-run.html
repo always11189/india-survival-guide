@@ -249,7 +249,12 @@ h1 img { width: 100%; }
   vertical-align: -.02em;
   margin-right: .38em;
 }
-button:enabled:active, #pad button.active { transform: translateY(3px); filter: brightness(.9); }
+button:enabled:active:not([data-dir]) { transform: translateY(3px); filter: brightness(.9); }
+#pad button.active {
+  transform: translateY(2px);
+  background: linear-gradient(#fff494, #ffb320);
+  box-shadow: inset 0 2px 4px #b66015, 0 1px var(--ink), 0 0 .4em #ffcc569c;
+}
 @media (hover:hover) {
   button:enabled:hover { filter: brightness(1.1); }
 }
@@ -274,6 +279,8 @@ kbd {
 }
 #pad {
   display: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
   width: var(--pad);
   height: var(--pad);
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
@@ -329,7 +336,7 @@ h2 { font-size: 7.2cqw; color: var(--gold); text-shadow: 0 .5cqw #a4440f, 0 .8cq
   #stage {
     --board: min(99vw, 51dvh);
     --side: min(95vw, 51dvh, 650px);
-    --pad: min(45vw, 23dvh, 252px);
+    --pad: min(50vw, 24dvh, 252px);
     grid-template: "intro" 1fr "arena" auto "actions" 1fr / 100%;
     justify-items: center;
     background-size: 100% 100%, auto 100%;
@@ -541,8 +548,8 @@ h2 { font-size: 7.2cqw; color: var(--gold); text-shadow: 0 .5cqw #a4440f, 0 .8cq
         <button type="button" data-dir="down" aria-label="向下"><svg><use href="#arrow"/></svg></button>
       </div>
       <div class="guide">
-        <span class="keys"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 或 WASD 转向</span>
-        <span class="swipe">在迷宫上滑动转向</span>
+        <span class="keys">按住 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 或 WASD，松开即停</span>
+        <span class="swipe">按住方向键或滑动，松手即停</span>
       </div>
     </section>
     <div id="announce" role="status" aria-live="polite"></div>
@@ -675,7 +682,7 @@ globalThis.CapsuleEngine = (() => {
     a.y = Math.floor(a.cell / WIDTH) + Math.trunc(OFFSET[a.dir] / WIDTH) * a.progress;
   }
 
-  // Follow bends automatically, but wait for input at ambiguous T-junctions.
+  // Used for pursuit and prediction only. The player never auto-steers.
   function follow(exits, dir) {
     if (exits.includes(dir)) return dir;
     if (exits.length === 2) return exits.find(d => d !== BACK[dir]);
@@ -684,7 +691,7 @@ globalThis.CapsuleEngine = (() => {
 
   class Game {
     #maze;
-    #pending;
+    #held = [];
     #ticks;
     #events = [];
 
@@ -716,13 +723,12 @@ globalThis.CapsuleEngine = (() => {
       this.enemies = [actor('chicken', spawn.chicken, 'left'), actor('dog', spawn.dog, 'right')];
       this.phase = 'ready';
       this.elapsed = this.greenTime = this.invulnerable = this.#ticks = 0;
-      this.#pending = '';
+      this.#held.length = 0;
       this.#events.length = 0;
     }
 
     start() {
       if (this.phase === 'ready') {
-        this.hero.moving = true;
         this.#emit('start');
       } else if (this.phase !== 'paused') return false;
       this.phase = 'playing';
@@ -731,33 +737,56 @@ globalThis.CapsuleEngine = (() => {
 
     pause() {
       if (this.phase !== 'playing') return false;
+      this.stop();
       this.phase = 'paused';
       return true;
     }
 
-    turn(dir) {
-      if (typeof dir !== 'string' || !Object.hasOwn(OFFSET, dir)) return false;
+    stop() {
+      this.#held.length = 0;
+      this.hero.moving = false;
+    }
+
+    // The caller supplies held directions in priority order on each input
+    // change. Releasing one also withdraws its request for a future turn.
+    turn(...directions) {
+      if (!directions.length || directions.some(dir =>
+        typeof dir !== 'string' || !Object.hasOwn(OFFSET, dir))) return false;
       if (this.phase === 'ready') this.start();
       if (this.phase !== 'playing') return false;
+      this.#held = directions;
       const a = this.hero;
-      this.#pending = '';
-      if (dir === a.dir && a.moving) return true;
-      if (dir === BACK[a.dir] && a.progress > 0) {
-        // Reverse the current edge without teleporting to either end of it.
-        a.cell += OFFSET[a.dir];
-        a.progress = 1 - a.progress;
-      } else if (a.progress <= TURN_GRACE && this.#maze.exits[a.cell].includes(dir)) {
-        a.progress = 0;
-      } else {
-        this.#pending = dir;
+      if (a.progress === 0) {
+        this.#chooseExit();
         return true;
       }
-      a.dir = dir;
-      a.moving = true;
-      position(a);
-      // A quick reversal followed by a turn can snap onto an unvisited tile.
-      if (a.progress === 0) this.#collect();
+
+      // Between tile centers keep the exact position, including when stopped.
+      // A slightly late turn walks back to the junction instead of teleporting.
+      const next = a.cell + OFFSET[a.dir];
+      const { exits } = this.#maze;
+      a.moving = false;
+      for (const dir of directions) {
+        if (dir === BACK[a.dir] || (dir !== a.dir && a.progress <= TURN_GRACE &&
+            exits[a.cell].includes(dir))) {
+          a.cell = next;
+          a.dir = BACK[a.dir];
+          a.progress = 1 - a.progress;
+        } else if (dir !== a.dir && !exits[next].includes(dir)) {
+          continue;
+        }
+        a.moving = true;
+        break;
+      }
       return true;
+    }
+
+    #chooseExit() {
+      const a = this.hero;
+      const exits = this.#maze.exits[a.cell];
+      const dir = this.#held.find(d => exits.includes(d));
+      a.moving = !!dir;
+      if (dir) a.dir = dir;
     }
 
     update(dt) {
@@ -800,6 +829,7 @@ globalThis.CapsuleEngine = (() => {
         } else if (this.invulnerable === 0) {
           this.#emit('hit', enemy);
           if (--this.lives === 0) {
+            this.stop();
             this.phase = 'lost';
             this.#emit('lost');
           } else {
@@ -824,26 +854,16 @@ globalThis.CapsuleEngine = (() => {
         a.moving = true;
       }
       a.progress += distance;
-      if (a.progress >= 1) {
+      if (a.progress >= 1 - 1e-10) {
         a.cell += OFFSET[a.dir];
-        const carry = a.progress - 1;
+        const carry = Math.max(0, a.progress - 1);
         a.progress = 0;
         position(a);
         if (a === this.hero) {
           this.#collect();
           if (this.phase !== 'playing') return;
-          const exits = this.#maze.exits[a.cell];
-          if (exits.includes(this.#pending)) {
-            a.dir = this.#pending;
-            this.#pending = '';
-          } else {
-            const dir = follow(exits, a.dir);
-            if (!dir) {
-              a.moving = false;
-              return;
-            }
-            a.dir = dir;
-          }
+          this.#chooseExit();
+          if (!a.moving) return;
         } else a.dir = this.#steer(a);
         a.progress = carry;
       }
@@ -862,6 +882,7 @@ globalThis.CapsuleEngine = (() => {
       }
       this.#emit('pill', this.hero, 10);
       if (--this.remaining === 0) {
+        this.stop();
         this.phase = this.level === maps.length ? 'won' : 'cleared';
         this.#emit(this.phase);
       }
@@ -1075,7 +1096,7 @@ globalThis.CapsuleBoard = (() => {
     }
   }
 
-  function capsule() {
+  function capsule(unit) {
     const image = layer(120, 120);
     const c = image.getContext('2d');
     c.translate(60, 60);
@@ -1096,7 +1117,16 @@ globalThis.CapsuleBoard = (() => {
     c.fillRect(-1, 6, 26, 5);
     box(c, 3, -9, 15, 4, 2, '#ffdae0');
     c.restore();
-    return image;
+    // Shrink once at resize, not once per capsule on every frame. Integer
+    // margins keep the glow and align each bitmap to physical pixels.
+    const size = unit + 2 * Math.ceil(unit * .085);
+    const tile = layer(size, size);
+    const paint = tile.getContext('2d');
+    paint.imageSmoothingQuality = 'high';
+    const side = unit * 1.17;
+    const offset = (size - side) / 2;
+    paint.drawImage(image, offset, offset, side, side);
+    return tile;
   }
 
   // A game pictogram with three locator marks. It carries no link or payload.
@@ -1129,7 +1159,6 @@ globalThis.CapsuleBoard = (() => {
       this.ctx = canvas.getContext('2d', { alpha: false });
       this.code = document.getElementById('qr');
       drawCode(this.code);
-      this.pill = capsule();
       this.game = game;
       this.images = {};
       for (const kind of ['hero', 'chicken', 'dog']) {
@@ -1144,6 +1173,7 @@ globalThis.CapsuleBoard = (() => {
       const unit = Math.max(24, Math.min(128, Math.ceil(this.canvas.clientWidth * devicePixelRatio / WIDTH)));
       if (unit === this.unit && this.level === this.game.level) return;
       this.unit = unit;
+      this.pill = capsule(unit);
       this.level = this.game.level;
       this.canvas.width = unit * WIDTH;
       this.canvas.height = unit * HEIGHT;
@@ -1256,12 +1286,14 @@ globalThis.CapsuleBoard = (() => {
       const c = this.ctx, g = this.game;
       const clock = g.phase === 'ready' ? seconds : g.elapsed;
       const pulse = this.reduce.matches ? 0 : Math.sin(clock * 4.5);
+      const size = this.pill.width / this.unit;
+      const inset = (1 - size) / 2;
       c.drawImage(this.back, 0, 0, WIDTH, HEIGHT);
       for (let y = 1; y < HEIGHT - 1; y++) {
         for (let x = 1; x < WIDTH - 1; x++) {
           if (g.pills[y][x] === 1) {
             if (g.remaining <= 6) glow(c, x + .5, y + .5, .69 + pulse * .13, '#ffce48c9');
-            c.drawImage(this.pill, x - .085, y - .085, 1.17, 1.17);
+            c.drawImage(this.pill, x + inset, y + inset, size, size);
           } else if (g.pills[y][x] === 2) {
             glow(c, x + .5, y + .5, .87 + pulse * .1, '#00f69eab');
             c.drawImage(this.code, x + .105, y + .105, .79, .79);
@@ -2218,6 +2250,123 @@ globalThis.CapsuleCinema = (() => {
   <script>
 'use strict';
 
+// Track physical controls independently: ArrowLeft, A and a fingertip can all
+// hold the same direction. Only a fresh press changes the order of priority.
+globalThis.CapsuleControls = function bindControls(board, pad, enabled, onChange) {
+  const keys = {
+    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+    KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
+  };
+  const held = new Map();
+  const fingers = new Set();
+  const arrows = Array.from(pad.querySelectorAll('[data-dir]'));
+  let drag = null;
+
+  function reflect(dir) {
+    for (const button of arrows) button.classList.toggle('active', button.dataset.dir === dir);
+  }
+
+  function set(source, dir) {
+    if (held.get(source) === dir) return;
+    held.delete(source);
+    if (dir) held.set(source, dir);
+    const priority = [...new Set([...held.values()].reverse())];
+    reflect(priority[0]);
+    onChange(priority);
+  }
+
+  function clear() {
+    drag = null;
+    fingers.clear();
+    if (!held.size) return;
+    held.clear();
+    reflect();
+    onChange([]);
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing || !enabled()) return;
+    const onPad = (e.code === 'Space' || e.code === 'Enter') && pad.contains(e.target);
+    const dir = onPad ? e.target.dataset.dir : keys[e.code];
+    if (!dir) return;
+    e.preventDefault();
+    if (!e.repeat) set(e.code, dir);
+  });
+  window.addEventListener('keyup', e => {
+    if (held.has(e.code)) {
+      e.preventDefault();
+      set(e.code);
+    }
+  });
+
+  // A sliding finger can change keys while the pad keeps pointer capture.
+  // The center is neutral, and a little diagonal tolerance avoids jitter.
+  function padDirection(e) {
+    const box = pad.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width - .5;
+    const y = (e.clientY - box.top) / box.height - .5;
+    const distance = Math.max(Math.abs(x), Math.abs(y));
+    if (distance < .15 || distance > .5) return;
+    const horizontal = x < 0 ? 'left' : 'right';
+    const vertical = y < 0 ? 'up' : 'down';
+    const previous = held.get(e.pointerId);
+    if (Math.abs(Math.abs(x) - Math.abs(y)) < .045 &&
+        (previous === horizontal || previous === vertical)) return previous;
+    return Math.abs(x) > Math.abs(y) ? horizontal : vertical;
+  }
+
+  pad.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !enabled()) return;
+    e.preventDefault();
+    pad.setPointerCapture(e.pointerId);
+    fingers.add(e.pointerId);
+    set(e.pointerId, e.target.dataset.dir || padDirection(e));
+  });
+  pad.addEventListener('pointermove', e => {
+    if (fingers.has(e.pointerId)) set(e.pointerId, padDirection(e));
+  });
+
+  // Each short stroke sets the direction until the next stroke or finger lift.
+  board.addEventListener('pointerdown', e => {
+    if (drag || e.button !== 0 || !enabled()) return;
+    board.setPointerCapture(e.pointerId);
+    drag = {
+      id: e.pointerId, x: e.clientX, y: e.clientY,
+      threshold: Math.max(7, Math.min(14, board.clientWidth * .018)),
+    };
+  });
+  board.addEventListener('pointermove', e => {
+    if (e.pointerId !== drag?.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < drag.threshold) return;
+    if (held.has(e.pointerId) && Math.abs(Math.abs(dx) - Math.abs(dy)) < drag.threshold * .25) return;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    set(e.pointerId, Math.abs(dx) > Math.abs(dy) ?
+      (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  });
+
+  function release(e) {
+    if (drag?.id === e.pointerId) drag = null;
+    fingers.delete(e.pointerId);
+    set(e.pointerId);
+  }
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  window.addEventListener('lostpointercapture', e => {
+    if (e.target === board || e.target === pad) release(e);
+  });
+  window.addEventListener('blur', clear);
+  window.addEventListener('pagehide', clear);
+  if (screen.orientation) screen.orientation.addEventListener('change', clear);
+  else window.addEventListener('orientationchange', clear);
+  return { clear };
+};
+
+</script>
+  <script>
+'use strict';
+
 (() => {
   const byId = id => document.getElementById(id);
   const stage = byId('stage');
@@ -2288,6 +2437,7 @@ globalThis.CapsuleCinema = (() => {
     const { phase, level, total, score, remaining } = game;
     stage.dataset.phase = phase;
     stage.dataset.level = level;
+    if (phase !== 'playing') controls.clear();
     buttons.pause.disabled = phase !== 'playing';
     byId('level').textContent = '第 ' + level + ' 关';
     byId('total').textContent = '/' + total;
@@ -2369,28 +2519,36 @@ globalThis.CapsuleCinema = (() => {
       case 'next': game.next(); view.reset(); game.start(); break;
       case 'pause': game.pause(); break;
     }
-    lastFrame = undefined;
+    lastFrame = performance.now();
     refresh();
-    view.draw(performance.now() / 1000);
+    view.draw(lastFrame / 1000);
   }
-  function turn(dir) {
+
+  // Integrate the interval before a key change using the previous inputs.
+  // This also counts a short press that starts and ends between two frames.
+  function advance(now) {
+    if (lastFrame !== undefined && now <= lastFrame) return;
+    if (lastFrame !== undefined) game.update(Math.min(.1, (now - lastFrame) / 1000));
+    lastFrame = now;
+  }
+  const acceptsInput = () => game.phase === 'playing' || game.phase === 'ready';
+  const controls = CapsuleControls(board, byId('pad'), acceptsInput, directions => {
+    if (!acceptsInput()) return;
     if (game.phase === 'ready') {
+      if (!directions.length) return;
       enableAudio();
-      lastFrame = undefined;
-    }
-    game.turn(dir);
+      lastFrame = performance.now();
+    } else advance(performance.now());
+    if (directions.length) game.turn(...directions);
+    else game.stop();
     refresh();
-  }
+  });
   for (const [name, button] of Object.entries(buttons)) {
     button.addEventListener('click', () => act(name));
   }
-  const directions = {
-    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-    KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
-  };
   const primary = { ready: 'start', playing: 'pause', paused: 'resume', won: 'again', lost: 'again', cleared: 'next' };
   window.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
     const code = event.code;
     if (CapsuleCinema.playing) {
       if (['Escape', 'Space', 'Enter'].includes(code)) {
@@ -2400,43 +2558,13 @@ globalThis.CapsuleCinema = (() => {
       return;
     }
     if (code === 'Enter' && event.target instanceof HTMLButtonElement) return;
-    if (!Object.hasOwn(directions, code) && !['Escape', 'Space', 'KeyP', 'Enter'].includes(code)) return;
+    if (!['Escape', 'Space', 'KeyP', 'Enter'].includes(code)) return;
     event.preventDefault();
     if (event.repeat) return;
-    if (directions[code]) turn(directions[code]);
-    else if (code === 'Space' || code === 'Enter' || ['playing', 'paused'].includes(game.phase)) {
+    if (code === 'Space' || code === 'Enter' || ['playing', 'paused'].includes(game.phase)) {
       act(primary[game.phase]);
     }
   });
-
-  // Swipes are incremental, so the user can take several bends without lifting.
-  let drag = null;
-  board.addEventListener('pointerdown', e => {
-    if (drag || e.button !== 0 || !['playing', 'ready'].includes(game.phase)) return;
-    board.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  });
-  board.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < Math.max(11, board.clientWidth * .024)) return;
-    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-    if (dir !== drag.dir) turn(dir);
-    Object.assign(drag, { x: e.clientX, y: e.clientY, dir });
-  });
-  board.addEventListener('lostpointercapture', e => {
-    if (drag?.id === e.pointerId) drag = null;
-  });
-  for (const button of document.querySelectorAll('[data-dir]')) {
-    button.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return;
-      button.setPointerCapture(e.pointerId);
-      button.classList.add('active');
-      turn(button.dataset.dir);
-    });
-    button.addEventListener('lostpointercapture', () => button.classList.remove('active'));
-    button.addEventListener('click', e => { if (!e.detail) turn(button.dataset.dir); });
-  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && game.phase === 'playing') act('pause');
@@ -2452,10 +2580,9 @@ globalThis.CapsuleCinema = (() => {
 
   function frame(now) {
     if (game.phase === 'playing') {
-      if (lastFrame !== undefined) game.update(Math.min(.1, (now - lastFrame) / 1000));
+      advance(now);
       refresh();
       view.draw(now / 1000);
-      lastFrame = now;
     } else if (game.phase === 'ready' && (lastFrame === undefined || now - lastFrame >= 50)) {
       view.draw(now / 1000);
       lastFrame = now;
