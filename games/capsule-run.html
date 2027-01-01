@@ -1910,18 +1910,16 @@ globalThis.CapsuleBoard = (() => {
       if (this.airborne && !pose.jump) this.landedAt = now;
       this.airborne = pose.jump > 0;
       c.save();
-      if (!intro && !this.reduced) {
+      if (!this.reduced) {
         const impact = Math.max(0,1-(now-this.hitAt)*4.7);
         const burst = Math.max(0,1-(now-this.repelAt)*4.3);
         const land = Math.max(0,1-(now-this.landedAt)*7);
-        // Keep the near edge covered even on tall phone screens while
-        // banking with the player. The HUD and input hitboxes stay still.
-        const roll = this.bank*.012;
+        // Bank the runner, not the whole landscape. Rotating every layer
+        // triggers expensive rasterisation when the angle approaches zero.
         const zoom = 1+impact*.043+burst*.043+land*.014+
-          Math.abs(roll)*Math.max(w/h,h/w)+game.hero.slideAmount*.014;
+          Math.abs(this.bank)*.014+game.hero.slideAmount*.014;
         c.translate(w*.5+Math.sin(now*101)*impact*w*.006,
           h*.5+Math.sin(now*78)*impact*h*.009+land*h*.005);
-        c.rotate(roll);
         c.scale(zoom,zoom);
         c.translate(-w*.5,-h*.5);
       }
