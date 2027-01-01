@@ -21,11 +21,9 @@ body { margin:0; overflow:hidden; user-select:none; -webkit-user-select:none; ov
 [hidden] { display:none !important }
 #stage:not([data-phase=ready]) #intro,#stage[data-phase=ready] [data-action=pause],
 #stage:not([data-phase=playing],[data-phase=ready]) #pad, .muted .on, button:not(.muted) .off { display:none }
-/* Let the compositor prepare the HUD while the title is on screen. At zero
-   opacity or zero progress Chrome defers this paint until the first sprint. */
+/* Prepare the HUD before the first sprint. At zero opacity Chrome defers painting. */
 #stage[data-phase=ready] :is(#status,#pad) { opacity:.005 }
 #stage[data-phase=ready] #pad button { pointer-events:none }
-#stage[data-phase=ready] #track i { transform:scaleX(.01) !important }
 #boot { position:fixed; inset:0; display:grid; place-content:center; text-align:center }
 #stage,#board,#intro,#dialog { position:absolute; inset:0; overflow:hidden }
 #stage[data-phase=loading] { visibility:hidden }
@@ -80,21 +78,18 @@ button:active,.primary:active { translate:0 2px; filter:brightness(.94) }
 .stat,#lives { display:flex; gap:.38em; align-items:center }
 .stat svg { width:1.16em; height:1.16em }
 .pill { width:1.2em; height:.62em; transform:rotate(-41deg); border-radius:3em; background:linear-gradient(90deg,#fffde1 50%,#fe2853 50%); border:1px solid ivory; box-shadow:0 1px 3px #140020 }
-#lives { grid-column:span 2; color:#ff3658; gap:.18em }
+.personal { grid-column:span 2; display:flex; align-items:center; gap:.5em; white-space:nowrap }
+.personal>span:last-child { font-size:.85em; color:#ffedbb }
+#lives { color:#ff3658 }
 #lives svg { width:1.28em; height:1.18em; filter:drop-shadow(0 1px #29073e) }
 #lives .lost { filter:grayscale(1); opacity:.36 }
 #route {
-  position:absolute; top:var(--top); left:50%; width:min(32vw,49vh); transform:translateX(-50%); font-size:.94em;
+  position:absolute; top:var(--top); left:50%; transform:translateX(-50%);
+  display:flex; flex-direction:column; align-items:center; line-height:1.14;
+  white-space:nowrap; gap:.08em; font-size:.93em;
 }
-#route>div { display:flex; justify-content:space-between; align-items:baseline }
-#level,#meters { color:var(--gold); font-size:1.12em }
-#track {
-  position:relative; margin-top:.45em; height:.5em; background:#1f123a; border:1px solid #ffe495aa;
-  border-radius:1em; box-shadow:0 1px 3px #1d052dcb; overflow:hidden
-}
-#track i { width:100%; height:100%; transform-origin:left; transform:scaleX(0); background:linear-gradient(90deg,#ff8631,#ffe64b) }
-#track::after,#track::before { content:""; height:100%; width:2px; background:#fff6cb; position:absolute; top:0; left:33.33% }
-#track::after { left:66.66% }
+#level { color:#fff1c4; letter-spacing:.08em }
+#meters { color:var(--gold); font:italic 900 1.74em/1 Arial,sans-serif }
 #pace {
   position:absolute; top:calc(var(--top) + .25em); right:calc(var(--safe-r) + max(92px,min(17vmin,172px)));
   display:flex; align-items:baseline; gap:.28em; font-size:.75em; font-weight:900;
@@ -207,7 +202,7 @@ h2 { font-weight:1000; margin:0 0 .38em; font-size:2em; color:var(--gold); text-
 }
 @media (max-width:700px) {
   #status { font-size:14px }
-  #route { top:calc(var(--top) + 53px); width:58vw; max-width:276px }
+  #route { top:calc(var(--top) + 53px); flex-direction:row; gap:.8em }
   .embedded .hud { margin-left:42px }
   #perks { top:calc(var(--top) + 94px); left:50%; transform:translateX(-50%); flex-direction:row; font-size:12px }
   #pace { top:calc(var(--top) + clamp(43px,7.2vmin,51px)); right:var(--safe-r); font-size:.67em }
@@ -230,7 +225,7 @@ h2 { font-weight:1000; margin:0 0 .38em; font-size:2em; color:var(--gold); text-
   #launch { gap:1.1vh; bottom:var(--bottom) }
   .primary { min-height:2em }
   .mission { font-size:13px }
-  #route { top:var(--top); width:32vw; max-width:none; font-size:12px }
+  #route { top:var(--top); flex-direction:column; gap:.08em; font-size:12px }
   #perks { top:calc(var(--top) + 45px); left:var(--safe-l); transform:none; flex-direction:column; font-size:11px }
   #pace { right:var(--safe-r); top:calc(var(--top) + 42px) }
   #status { font-size:13px }
@@ -292,7 +287,7 @@ h2 { font-weight:1000; margin:0 0 .38em; font-size:2em; color:var(--gold); text-
         <img id="hero" src="data:image/webp;base64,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" alt="身穿军装、戴红袖标的小满">
       </div>
       <div id="launch">
-        <div class="mission">躲开叮咚鸡，甩掉大狗嚼</div>
+        <div class="mission">一条命，看看你能跑多远</div>
         <button type="button" class="primary" data-action="start">开始奔跑 <svg><use href="#arrow"/></svg></button>
         <div class="guide"><span class="keys">方向键 / WASD</span><span class="swipe">滑动屏幕</span>
           <span><b>↔</b> 换道</span><span><b>↑</b> 跳跃</span><span><b>↓</b> 下滑</span>
@@ -303,14 +298,15 @@ h2 { font-weight:1000; margin:0 0 .38em; font-size:2em; color:var(--gold); text-
         <div class="hud">
           <span class="stat" aria-label="得分"><svg><use href="#cup"/></svg><b id="score">0</b></span>
           <span class="stat" aria-label="已吃胶囊"><i class="pill"></i><b id="count">0</b></span>
-          <span id="lives" aria-label="剩余 3 条命">
-            <svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg>
-          </span>
+          <div class="personal">
+            <span id="lives" aria-label="剩余 1 条命"><svg><use href="#heart"/></svg></span>
+            <span>最远 <b id="bestDistance">0</b> 米</span>
+          </div>
         </div>
         <div id="pace"><i></i><b id="speed">49</b> km/h</div>
         <div id="route">
-          <div><b id="level">河岸</b><span><b id="meters">0</b> / 1080 米</span></div>
-          <div id="track"><i></i></div>
+          <b id="level">河岸采样点</b>
+          <span><b id="meters">0</b> 米</span>
         </div>
         <div id="perks" aria-live="off">
           <div id="power" hidden><canvas id="qr" width="90" height="90"></canvas>护身 ×1</div>
@@ -370,7 +366,7 @@ h2 { font-weight:1000; margin:0 0 .38em; font-size:2em; color:var(--gold); text-
         <div><canvas data-icon="crate"></canvas><span><b>跳跃</b>翻过物资箱和红色低栏</span><strong>↑</strong></div>
         <div><canvas data-icon="swab"></canvas><span><b>下滑</b>滑过采样棉签和蓝色横杆</span><strong>↓</strong></div>
       </section>
-      <p>跟着胶囊找路。救护车驶来前，车道会亮红灯。</p>
+      <p>跑道没有终点。只有一条命，没带绿码时撞上障碍就会被抓。</p>
     </dialog>
     <div id="announce" role="status" aria-live="polite"></div>
     <div id="cinema" hidden>
@@ -398,22 +394,23 @@ h2 { font-weight:1000; margin:0 0 .38em; font-size:2em; color:var(--gold); text-
 // devices share one clock and the same collision rules.
 globalThis.CapsuleEngine = (() => {
   const HZ = 120;
-  const LEVELS = 3, SECTION = 360, FINISH = LEVELS * SECTION;
-  const POWER_SECONDS = 6, HIT_SECONDS = 1.6, MAX_LIVES = 3;
+  const SECTION = 360, LOOKAHEAD = 100, POWER_SECONDS = 6;
+  const INITIAL_SPEED = 13.5, TOP_SPEED = 22.5, RAMP_DISTANCE = 3 * SECTION;
   const CROSS = 14, JUMP = 100, SLIDE = 94, BUFFER = 17, DROP = 10; // ticks
   const LANES = [-1, 0, 1];
   const PICKUPS = new Set(['pill', 'qr', 'mask', 'pass']);
   const JUMPABLE = new Set(['low', 'crate']);
   const SLIDABLE = new Set(['high', 'swab']);
   const clampLane = x => Math.max(-1, Math.min(1, x));
-  const speedAt = distance => 13.5 + 9 * distance / FINISH;
+  const speedAt = distance => INITIAL_SPEED +
+    (TOP_SPEED - INITIAL_SPEED) * Math.min(1, distance / RAMP_DISTANCE);
 
   // Lay down a route one row at a time. A change of route is always to an
   // adjacent lane. Each row needs at most one vertical action. The tightest
   // gap is 20 m, longer than one jump at top speed (22.5 m/s).
-  function course(seed) {
-    const track = [];
-    const add = (type, lane, z) => track.push({ id: track.length, type, lane, z });
+  function* course(seed) {
+    let id = 0;
+    const item = (type, lane, z) => ({ id: id++, type, lane, z });
     function random() {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
@@ -433,7 +430,10 @@ globalThis.CapsuleEngine = (() => {
       [22, 'qr'], [24, 'mask'], [26, 'pass'],
       [31, 'qr'], [33, 'mask'], [37, 'pass'],
     ]);
-    function place(z, pattern) {
+    // Continue distributing every power-up beyond the introductory stretch.
+    // The three drops recur in a nine-row cycle, independent of the layouts.
+    const supplyCycle = ['qr', 'pill', 'mask', 'pill', 'pass', 'pill', 'pill', 'pill', 'pill'];
+    function* place(z, pattern) {
       const from = route;
       const wall = pattern === 'low' || pattern === 'high' || pattern === 'swab';
       if (!wall && pattern !== 'crate') {
@@ -442,80 +442,89 @@ globalThis.CapsuleEngine = (() => {
       // The last capsule is an action cue. The first is at least 8 m after
       // the previous obstacle, allowing time to switch even on a slow frame.
       const lead = z - previous >= 24 ? 16 : 12;
+      const power = row < 43 ? powers.get(row) ?? 'pill' : supplyCycle[(row - 43) % supplyCycle.length];
       for (let offset = lead; offset >= 4; offset -= 4) {
-        add(offset === 12 ? powers.get(row) ?? 'pill' : 'pill', route, z - offset);
+        yield item(offset === 12 ? power : 'pill', route, z - offset);
       }
 
       // For moving vehicles, z is the meeting point. Rendering can project
       // an oncoming approach without shifting the collision through a row.
       const across = -from - route;
       if (wall) {
-        for (const lane of LANES) add(pattern, lane, z);
+        for (const lane of LANES) yield item(pattern, lane, z);
       } else if (pattern === 'crate') {
         // Jump for the trail or detour around the stack.
-        add('crate', route, z);
-        add('crate', route === 0 ? (random() < .5 ? -1 : 1) : -route, z);
+        yield item('crate', route, z);
+        yield item('crate', route === 0 ? (random() < .5 ? -1 : 1) : -route, z);
       } else if (pattern === 'checkpoint') {
-        add('fence', from, z);
-        add('fence', across, z);
+        yield item('fence', from, z);
+        yield item('fence', across, z);
       } else if (pattern === 'diversion') {
-        add('ambulance', from, z);
-        add('fence', across, z);
+        yield item('ambulance', from, z);
+        yield item('fence', across, z);
       } else if (pattern === 'fork') {
         // Choose between jumping boxes and sliding under a scanner.
         const over = random() < .5;
-        add('fence', from, z);
-        add(over ? 'crate' : 'high', route, z);
-        add(over ? 'high' : 'crate', across, z);
+        yield item('fence', from, z);
+        yield item(over ? 'crate' : 'high', route, z);
+        yield item(over ? 'high' : 'crate', across, z);
       } else if (pattern === 'blockade') {
         // Two lanes closed: change lanes and immediately jump or slide.
-        add('chicken', from, z);
-        add('fence', across, z);
-        add(random() < .5 ? 'low' : 'high', route, z);
+        yield item('chicken', from, z);
+        yield item('fence', across, z);
+        yield item(random() < .5 ? 'low' : 'high', route, z);
       } else if (pattern === 'supply') {
-        add('chicken', from, z);
-        add('crate', across, z);
+        yield item('chicken', from, z);
+        yield item('crate', across, z);
       } else {
-        add(pattern, from, z);
+        yield item(pattern, from, z);
       }
       previous = z;
       row++;
     }
 
-    for (const z of [5, 9, 13]) add('pill', 0, z);
-    place(36, 'chicken');
-    place(68, 'low');
-    place(100, 'swab');
-    place(134, 'ambulance');
-    place(164, 'crate');
-    place(194, 'checkpoint');
-    place(224, 'supply');
-    place(254, 'high');
+    for (const z of [5, 9, 13]) yield item('pill', 0, z);
+    yield* place(36, 'chicken');
+    yield* place(68, 'low');
+    yield* place(100, 'swab');
+    yield* place(134, 'ambulance');
+    yield* place(164, 'crate');
+    yield* place(194, 'checkpoint');
+    yield* place(224, 'supply');
+    yield* place(254, 'high');
 
     // Short shuffled groups guarantee variety and give a breather between
     // more demanding sequences without repeating a pattern at a boundary.
+    const vehicles = new Set(['ambulance', 'diversion']);
     let last = 'high';
-    function group(start, spacing, patterns) {
+    function* group(start, spacing, patterns) {
       shuffle(patterns);
-      if (patterns[0] === last) [patterns[0], patterns[1]] = [patterns[1], patterns[0]];
-      patterns.forEach((pattern, i) => place(start + i * spacing, pattern));
+      if (patterns[0] === last || (vehicles.has(last) && vehicles.has(patterns[0]))) {
+        [patterns[0], patterns[1]] = [patterns[1], patterns[0]];
+      }
+      for (let i = 0; i < patterns.length; i++) yield* place(start + i * spacing, patterns[i]);
       last = patterns.at(-1);
     }
-    group(284, 30, ['swab', 'ambulance', 'checkpoint']);
-    group(374, 24, ['fork', 'supply', 'swab', 'diversion', 'low']);
-    group(494, 24, ['ambulance', 'blockade', 'high', 'crate', 'checkpoint']);
-    group(614, 24, ['blockade', 'fork', 'swab', 'diversion', 'supply']);
-    group(736, 20, ['checkpoint', 'fork', 'ambulance', 'low', 'blockade', 'swab']);
-    group(856, 20, ['diversion', 'high', 'blockade', 'fork', 'supply', 'crate']);
-    group(976, 20, ['swab', 'diversion', 'blockade', 'fork', 'low']);
-    for (let z = previous + 5; z < FINISH - 3; z += 4) add('pill', route, z);
-    return track;
+    yield* group(284, 30, ['swab', 'ambulance', 'checkpoint']);
+    yield* group(374, 24, ['fork', 'supply', 'swab', 'diversion', 'low']);
+    yield* group(494, 24, ['ambulance', 'blockade', 'high', 'crate', 'checkpoint']);
+    yield* group(614, 24, ['blockade', 'fork', 'swab', 'diversion', 'supply']);
+    yield* group(736, 20, ['checkpoint', 'fork', 'ambulance', 'low', 'blockade', 'swab']);
+    yield* group(856, 20, ['diversion', 'high', 'blockade', 'fork', 'supply', 'crate']);
+    yield* group(976, 20, ['swab', 'diversion', 'blockade', 'fork', 'low']);
+    // Advance from the last generated row, keeping the same route, IDs and
+    // random stream. Rotate groups to balance both vehicle types with breaks.
+    while (true) {
+      yield* group(previous + 20, 20, ['swab', 'supply', 'checkpoint', 'blockade', 'ambulance']);
+      const spacing = 20 + Math.floor(random() * 4);
+      yield* group(previous + spacing, spacing, ['low', 'diversion', 'fork', 'high', 'crate']);
+    }
   }
 
   class Game {
     #seed;
     #track;
-    #cursor;
+    #next;
     #events = [];
     #fraction;
     #tick;
@@ -529,7 +538,6 @@ globalThis.CapsuleEngine = (() => {
     #drop;
     #dropHeight;
     #queued;
-    #protectedUntil;
     #magnetUntil;
     #doubleUntil;
 
@@ -542,21 +550,21 @@ globalThis.CapsuleEngine = (() => {
     restart() {
       this.seed = this.#seed ?? Math.floor(Math.random() * 4294967296);
       this.#track = course(this.seed);
-      this.#cursor = this.#tick = this.#fraction = this.#bonus = 0;
+      this.#next = this.#track.next().value;
+      this.#tick = this.#fraction = this.#bonus = 0;
       this.#startX = this.#travel = this.#duration = 0;
       this.#launchSlope = 1;
       this.#jump = this.#slide = this.#drop = this.#dropHeight = 0;
       this.#queued = false;
-      this.#protectedUntil = this.#magnetUntil = this.#doubleUntil = 0;
+      this.#magnetUntil = this.#doubleUntil = 0;
       this.#events.length = 0;
       this.hero = { lane: 0, x: 0, jump: 0, airTime: 0, slide: false, slideTime: 0, slideAmount: 0 };
-      this.finish = FINISH;
-      this.distance = this.pills = this.elapsed = this.invulnerable = 0;
+      this.distance = this.pills = this.elapsed = 0;
       this.shield = false;
       this.magnetTime = this.doubleTime = 0;
       this.level = 1;
       this.speed = speedAt(0);
-      this.lives = MAX_LIVES;
+      this.lives = 1;
       this.dogGap = 3.6;
       this.phase = 'ready';
       this.items = [];
@@ -648,9 +656,9 @@ globalThis.CapsuleEngine = (() => {
     // 90/144 Hz displays smooth without adding a frame of input latency.
     // Events, pickups and collisions remain strictly on 120 Hz ticks.
     sample(out) {
-      const f = this.phase === 'lost' || this.phase === 'won' ? 0 : Math.max(0, this.#fraction);
+      const f = this.phase === 'lost' ? 0 : Math.max(0, this.#fraction);
       out.time = this.elapsed + f / HZ;
-      out.distance = Math.min(this.finish, this.distance + this.speed * f / HZ);
+      out.distance = this.distance + this.speed * f / HZ;
       out.x = this.#crossPosition(this.#travel + f);
       if (this.#jump) {
         const t = 1 - (this.#jump - f) / JUMP;
@@ -701,8 +709,11 @@ globalThis.CapsuleEngine = (() => {
     }
 
     #reveal() {
-      while (this.#cursor < this.#track.length && this.#track[this.#cursor].z <= this.distance + 100) {
-        this.items.push(this.#track[this.#cursor++]);
+      // The live queue spans only the next 100 m. The iterator holds a single
+      // extra item so a longer run never retains past rows or repeats IDs.
+      while (this.#next.z <= this.distance + LOOKAHEAD) {
+        this.items.push(this.#next);
+        this.#next = this.#track.next().value;
       }
     }
 
@@ -742,33 +753,26 @@ globalThis.CapsuleEngine = (() => {
       if (!obstacle || (JUMPABLE.has(obstacle.type) && jump >= .2 && !slide) ||
           (SLIDABLE.has(obstacle.type) && slide)) {
         this.#emit('dodge', obstacle ?? first, 25);
-      } else if (this.invulnerable > 0) {
-        // A collision during post-hit grace would not cost a life.
-        return;
       } else if (this.shield) {
         this.shield = false;
         this.#emit('repel', obstacle, 100);
       } else {
-        this.#protectedUntil = this.#tick + HIT_SECONDS * HZ;
-        this.invulnerable = HIT_SECONDS;
+        this.lives = 0;
+        this.dogGap = 0;
+        this.phase = 'lost';
         this.#emit('hit', obstacle);
-        if (--this.lives === 0) {
-          this.dogGap = 0;
-          this.phase = 'lost';
-          this.#emit('lost');
-        }
+        this.#emit('lost');
       }
     }
 
     #step() {
       this.elapsed = ++this.#tick / HZ;
-      this.distance = Math.min(FINISH, this.distance + this.speed / HZ);
+      this.distance += this.speed / HZ;
       this.speed = speedAt(this.distance);
       this.magnetTime = Math.max(0, this.#magnetUntil - this.#tick) / HZ;
       this.doubleTime = Math.max(0, this.#doubleUntil - this.#tick) / HZ;
-      this.invulnerable = Math.max(0, this.#protectedUntil - this.#tick) / HZ;
       this.#move();
-      const stage = Math.min(LEVELS, Math.floor(this.distance / SECTION) + 1);
+      const stage = Math.floor(this.distance / SECTION) + 1;
       if (stage !== this.level) {
         this.level = stage;
         this.#emit('level');
@@ -777,15 +781,11 @@ globalThis.CapsuleEngine = (() => {
       if (this.items.length && this.items[0].z <= this.distance) this.#resolveRow();
       if (this.phase === 'lost') return;
 
-      const gap = 2.4 + (this.lives - 1) * 1.4 + Number(this.shield) - this.invulnerable / HIT_SECONDS;
+      const gap = 5.2 + Number(this.shield);
       this.dogGap += (gap - this.dogGap) * .034;
-      if (this.distance >= FINISH) {
-        this.phase = 'won';
-        this.#emit('won');
-      }
     }
   }
-  return { Game, FINISH, LEVELS, POWER_SECONDS };
+  return { Game, SECTION, POWER_SECONDS };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CapsuleEngine;
@@ -1180,7 +1180,8 @@ globalThis.CapsuleBoard = (() => {
   ];
   const dogFrames = [0, 1, 2, 1];
   const obstacles = new Set(['low', 'high', 'chicken', 'swab', 'ambulance', 'fence', 'crate']);
-  const sections = ['河岸', '长桥', '宫门'];
+  const sections = ['河岸采样点', '封控长桥', '宫门查验区'];
+  const sectionIndex = n => Math.max(0, n) % sections.length;
   const ready = img => img.complete && img.naturalWidth > 0;
 
   function layer(width, height) {
@@ -1330,6 +1331,10 @@ globalThis.CapsuleBoard = (() => {
       this.reset();
     }
 
+    get sectionName() {
+      return sections[sectionIndex(this.game.level - 1)];
+    }
+
     reset() {
       this.camera = this.dogX = this.preX = this.bank = this.time = 0;
       this.opening = undefined;
@@ -1434,7 +1439,8 @@ globalThis.CapsuleBoard = (() => {
         c.fillStyle = '#351c50';
         c.fillRect(0, 0, w, h);
       }
-      const twilight = clamp((this.s - 315) / 90) - clamp((this.s - 680) / 90);
+      const section = (this.s / CapsuleEngine.SECTION) % sections.length;
+      const twilight = clamp((section - .875) * 4) - clamp((section - 1.875) * 4);
       if (twilight > 0) {
         c.globalAlpha = twilight * .32;
         c.fillStyle = '#29145c';
@@ -1568,7 +1574,7 @@ globalThis.CapsuleBoard = (() => {
             c.drawImage(this.ember, -.12*h, -h - .43*u, h*.57, h*.57);
           }
           if (!lamp && (i + dir) % 7 === 0 && this.props.signs) {
-            const sign = this.props.signs[Math.min(2,Math.max(0,Math.floor(i/90)))];
+            const sign = this.props.signs[sectionIndex(Math.floor(i*4 / CapsuleEngine.SECTION))];
             const width = Math.min(r*.7, u*.74);
             c.scale(-dir,1);
             // Mount the outward-facing sign on a bracket attached to the post.
@@ -1580,27 +1586,6 @@ globalThis.CapsuleBoard = (() => {
           c.restore();
         }
       }
-    }
-
-    gate() {
-      const z = this.game.finish - this.s;
-      if (z > 91) return;
-      const k = this.scale(z), w = this.unit * k, h = this.height * k;
-      const x = this.x(k), y = this.y(k);
-      const { c } = this;
-      c.save();
-      c.translate(x, y);
-      for (const dir of sides) {
-        box(c, dir * 1.48*w - w*.11, -h*1.85, w*.22, h*1.85, w*.03, '#a7332e');
-        box(c, dir * 1.48*w - w*.08, -h*1.85, w*.04, h*1.85, w*.02, '#ffcd5a');
-      }
-      box(c,-1.63*w,-2*h,3.26*w,.51*h,.07*h,'#ffda74');
-      box(c,-1.6*w,-1.975*h,3.2*w,.45*h,.05*h,'#821934');
-      c.textAlign = 'center';
-      c.fillStyle = '#fff5bd';
-      c.font = '900 ' + (.3*h) + 'px system-ui';
-      c.fillText('出   口', 0, -1.64*h);
-      c.restore();
     }
 
     item(item, k, elapsed) {
@@ -1723,7 +1708,6 @@ globalThis.CapsuleBoard = (() => {
         c.rect(-sw*.5*block, -sh*.39*block, sw*.82*block, sh*.39*block);
         c.clip();
       }
-      if (game.invulnerable && !this.reduced) c.globalAlpha = .77 + Math.cos(now * 27)*.23;
       sprite(c, images.stride, 420, sx,sy,sw,sh, -sw*.5*block, -sh*block, sw*block, sh*block);
       c.restore();
     }
@@ -1806,7 +1790,7 @@ globalThis.CapsuleBoard = (() => {
       const immediate = eta < .65;
       let text = '', color = '#ffe16c';
       if (hit < .73) {
-        text = '大狗嚼追近了！';
+        text = '被大狗嚼抓住了！';
         color = '#ff9676';
       } else if (repel < .72) {
         text = '绿码破障  +' + this.broken.points;
@@ -1828,8 +1812,7 @@ globalThis.CapsuleBoard = (() => {
         const kind = this.bonus.type;
         text = { qr: '绿码护身  ·  可破障一次', mask: '蓝口罩  ·  自动吸附', pass: '通行证  ·  双倍奖励' }[kind];
         color = { qr:'#8affb8', mask:'#85edff', pass:'#ffe574' }[kind];
-      } else if (game.finish - this.s < 36) text = '冲向出口！';
-      else if (now - this.levelAt < .96) text = sections[game.level-1] + '   加速！';
+      } else if (now - this.levelAt < .96) text = '第 ' + game.level + ' 段  ·  ' + this.sectionName;
       else if (now-this.clearAt < .48 && this.streak >= 5 && this.streak % 5 === 0) {
         text = '连续躲过 ' + this.streak + ' 排！';
       }
@@ -1929,7 +1912,6 @@ globalThis.CapsuleBoard = (() => {
       c.fillStyle = this.edges;
       c.fillRect(0, 0, w, h);
       if (!intro) {
-        this.gate();
         this.traffic(now);
         this.pursuit();
         this.rush(now);
@@ -3037,15 +3019,18 @@ globalThis.CapsuleControls = function bindControls(board, pad, enabled, onInput)
   const view = new CapsuleBoard(board, game);
   const key = 'capsule-run.runner.v1';
   if (window.top !== window) stage.classList.add('embedded');
-  let best = 0, muted = false;
+  let best = 0, bestDistance = 0, muted = false;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (Number.isSafeInteger(saved?.best)) best = saved.best;
+    if (Number.isSafeInteger(saved?.bestDistance)) bestDistance = Math.max(0, saved.bestDistance);
     muted = (saved ?? JSON.parse(localStorage.getItem('capsule-run.v1')))?.muted === true;
   } catch { /* The game also runs in local file viewers with storage disabled. */ }
 
   function save() {
-    try { localStorage.setItem(key, JSON.stringify({ best, muted })); } catch { /* Session only. */ }
+    best = Math.max(best, game.score);
+    bestDistance = Math.max(bestDistance, Math.floor(game.distance));
+    try { localStorage.setItem(key, JSON.stringify({ best, bestDistance, muted })); } catch { /* Session only. */ }
   }
 
   // Short synthesized notes avoid a network dependency and start only on input.
@@ -3077,8 +3062,7 @@ globalThis.CapsuleControls = function bindControls(board, pad, enabled, onInput)
     buttons.sound.classList.toggle('muted', muted);
   }
 
-  const titles = { paused: '游戏暂停', won: '突围成功！', lost: '大狗嚼追上了！' };
-  const sections = ['河岸采样点', '封控长桥', '宫门查验区'];
+  const titles = { paused: '游戏暂停', lost: '大狗嚼追上了！' };
   function phaseChanged() {
     const { phase, score, distance, pills } = game;
     stage.dataset.phase = phase;
@@ -3096,16 +3080,12 @@ globalThis.CapsuleControls = function bindControls(board, pad, enabled, onInput)
     if (phase === 'ready') view.reset();
     if (dialog.hidden) return;
     const paused = phase === 'paused';
-    if (!paused && score > best) {
-      best = score;
-      save();
-    }
+    save();
     buttons.resume.hidden = buttons.restart.hidden = !paused;
     buttons.again.hidden = paused;
     byId('result').textContent = titles[phase];
     byId('report').textContent = Math.floor(distance) + ' 米　' + pills + ' 颗胶囊　' + score + ' 分';
-    byId('record').textContent = paused ? '还剩 ' + Math.ceil(game.finish - distance) + ' 米' :
-      '最高纪录　' + best + ' 分';
+    byId('record').textContent = '最远 ' + bestDistance + ' 米　最高 ' + best + ' 分';
     if (paused) {
       buttons.resume.focus({ preventScroll: true });
     } else {
@@ -3117,7 +3097,6 @@ globalThis.CapsuleControls = function bindControls(board, pad, enabled, onInput)
     }
   }
 
-  const progress = document.querySelector('#track i');
   let shownSpeed = -1, lastSiren = -1, shownScore = -1, shownLives = -1, shownLevel = -1;
   const timers = [['magnet', 'magnetTime'], ['double', 'doubleTime']];
   const messages = {
@@ -3132,25 +3111,26 @@ globalThis.CapsuleControls = function bindControls(board, pad, enabled, onInput)
       if (event.type === 'start') lastSiren = -1;
       view.notify(event);
       if (messages[event.type]) byId('announce').textContent = messages[event.type];
-      if (event.type === 'hit') byId('announce').textContent = '大狗嚼追近了，还剩 ' + game.lives + ' 颗心';
+      if (event.type === 'lost') byId('announce').textContent = '被大狗嚼抓住了';
     }
     if (stage.dataset.phase !== game.phase) phaseChanged();
     if (shownLevel !== game.level) {
       shownLevel = game.level;
       stage.dataset.level = shownLevel;
-      byId('level').textContent = sections[shownLevel - 1];
+      byId('level').textContent = view.sectionName;
     }
     if (shownScore !== game.score) {
       shownScore = game.score;
       byId('score').textContent = String(shownScore);
       byId('count').textContent = String(game.pills);
-      byId('meters').textContent = String(Math.floor(game.distance));
-      progress.style.transform = 'scaleX(' + game.distance / game.finish + ')';
+      const meters = Math.floor(game.distance);
+      byId('meters').textContent = String(meters);
+      byId('bestDistance').textContent = String(Math.max(bestDistance, meters));
     }
     if (shownLives !== game.lives) {
       shownLives = game.lives;
       byId('lives').setAttribute('aria-label', '剩余 ' + shownLives + ' 条命');
-      Array.from(byId('lives').children).forEach((heart, i) => heart.classList.toggle('lost', i >= shownLives));
+      byId('lives').firstElementChild.classList.toggle('lost', !shownLives);
     }
     const speed = Math.round(game.speed * 3.6);
     if (speed !== shownSpeed) {
@@ -3217,7 +3197,7 @@ globalThis.CapsuleControls = function bindControls(board, pad, enabled, onInput)
   for (const [name, button] of Object.entries(buttons)) {
     button.addEventListener('click', () => act(name));
   }
-  const primary = { ready: 'start', playing: 'pause', paused: 'resume', won: 'again', lost: 'again' };
+  const primary = { ready: 'start', playing: 'pause', paused: 'resume', lost: 'again' };
   window.addEventListener('keydown', event => {
     if (stage.dataset.phase === 'loading' || guide.open) return;
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
@@ -3245,7 +3225,7 @@ globalThis.CapsuleControls = function bindControls(board, pad, enabled, onInput)
     if (document.hidden && game.phase === 'playing') act('pause');
   });
   window.addEventListener('pagehide', () => {
-    if (game.score > best) { best = game.score; save(); }
+    if (game.score > best || game.distance >= bestDistance + 1) save();
     effects?.stop();
     audio?.suspend().catch(() => {});
   });
