@@ -125,6 +125,10 @@ nav button[data-game="capsule-run"] img {
   top: 1%;
   left: 3.5%;
 }
+nav button[data-game="ant-crossing"] img {
+  width: 21%;
+  left: 4.5%;
+}
 nav button::after {
   content: "";
   position: absolute;
@@ -173,9 +177,10 @@ nav button:active { transform: translateY(2px) scale(.98); }
 .collection:has(nav button:nth-child(3)) { width: min(66vw, 82svh, 850px); }
 @media (orientation: portrait) {
   .collection:has(nav button:nth-child(3)) { width: min(88vw, 57svh, 670px); }
+  .collection:has(nav button:nth-child(4)) { width: min(88vw, 54svh, 670px); }
 }
 
-/* Match the rotated stages in the two landscape games on portrait phones. */
+/* Match the rotated stages of the landscape games on portrait phones. */
 #player {
   position: fixed;
   inset: env(safe-area-inset-top) env(safe-area-inset-right)
@@ -252,6 +257,22 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
   font-size: clamp(16px, 3vmin, 26px);
 }
 [data-active="capsule-run"] #home span { display: none; }
+[data-active="ant-crossing"] #home {
+  --size: clamp(32px, 5cqw, 68px);
+  left: auto;
+  right: calc(1.4cqw + 2 * (var(--size) + 1cqw));
+  top: 1.25cqw;
+  width: var(--size);
+  height: var(--size);
+  transform: none;
+  border-radius: 50%;
+  border: max(2px, .2cqw) solid var(--cream);
+  background: #171738;
+  color: #fff;
+  box-shadow: 0 .3cqw #101027;
+}
+[data-active="ant-crossing"] #home span { display: none; }
+[data-active="ant-crossing"] #home svg { width: 54%; height: 54%; }
 </style>
 </head>
 <body>
@@ -271,6 +292,10 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
         <button type="button" data-game="capsule-run" data-bundle="胶囊突围.html">
           <img src="assets/capsule-run.webp?v=7cb388a2882f" width="240" height="240" alt="">
           <strong>胶囊突围</strong>
+        </button>
+        <button type="button" data-game="ant-crossing" data-bundle="蚁城狂飙2.html">
+          <img src="assets/ant-crossing.webp?v=1f60dc857dee" width="240" height="240" alt="">
+          <strong>蚁城狂飙2</strong>
         </button>
       </nav>
       <audio id="theme" hidden preload="none" loop playsinline webkit-playsinline></audio>
@@ -299,7 +324,7 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
   const cards = Array.from(menu.querySelectorAll('[data-game]'));
   const bundles = JSON.parse(document.getElementById('bundles').textContent);
   // Filled by mobile.cjs for on-demand loading of the hosted games.
-  const sources = {"ant-rush":"games/ant-rush.html?v=96edc3749b1a","pig-launch":"games/pig-launch.html?v=d4db76482551","capsule-run":"games/capsule-run.html?v=5d250d9c9ad5"};
+  const sources = {"ant-rush":"games/ant-rush.html?v=96edc3749b1a","pig-launch":"games/pig-launch.html?v=d4db76482551","capsule-run":"games/capsule-run.html?v=5d250d9c9ad5","ant-crossing":"games/ant-crossing.html?v=90e3320db290"};
   let current;
   const theme = document.getElementById('theme');
   const track = 'https://music.163.com/song/media/outer/url?id=441722.mp3';
